@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Toss</title>
+<style>
+  :root { --bg:#f4f1ea; --card:#fff; --text:#1d2433; --muted:#6b7385; --accent:#d9a521; --line:#e3ddd0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b2030; --text:#eef0f6; --muted:#9aa3b8; --line:#2b3248; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:28px 24px;
+          width:100%; max-width:420px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  p.sub { margin:0 0 24px; color:var(--muted); }
+  .scene { perspective:900px; height:190px; display:flex; align-items:center; justify-content:center; }
+  .coin { width:150px; height:150px; position:relative; transform-style:preserve-3d; }
+  .face { position:absolute; inset:0; border-radius:50%; display:flex; align-items:center; justify-content:center;
+          font-size:3.2rem; font-weight:800; backface-visibility:hidden; border:6px solid #b98a14;
+          background:radial-gradient(circle at 30% 30%, #ffe08a, var(--accent) 60%, #a97c0e); color:#6b4b00; }
+  .tails { transform:rotateY(180deg); }
+  .result { font-size:1.5rem; font-weight:700; height:2rem; margin:18px 0 6px; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:14px; padding:14px 22px; font-weight:700; }
+  .toss { background:var(--accent); color:#3a2900; width:100%; font-size:1.1rem; }
+  .toss:disabled { opacity:.6; cursor:not-allowed; }
+  .reset { background:transparent; color:var(--muted); margin-top:10px; font-weight:500; }
+  .stats { display:flex; gap:10px; margin:18px 0 8px; }
+  .stat { flex:1; border:1px solid var(--line); border-radius:14px; padding:10px; }
+  .stat b { display:block; font-size:1.5rem; }
+  .stat span { color:var(--muted); font-size:.85rem; }
+  .history { min-height:28px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:8px; }
+  .chip { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:.8rem; font-weight:700;
+          background:var(--accent); color:#3a2900; }
+  .chip.t { background:var(--line); color:var(--text); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>Coin Toss</h1>
+    <p class="sub">Tap the button and let luck decide.</p>
+
+    <div class="scene">
+      <div class="coin" id="coin">
+        <div class="face heads">H</div>
+        <div class="face tails">T</div>
+      </div>
+    </div>
+
+    <div class="result" id="result" aria-live="polite"></div>
+    <button class="toss" id="tossBtn">Toss the coin</button>
+
+    <div class="stats">
+      <div class="stat"><b id="h">0</b><span>Heads</span></div>
+      <div class="stat"><b id="t">0</b><span>Tails</span></div>
+      <div class="stat"><b id="n">0</b><span>Total</span></div>
+    </div>
+    <div class="history" id="history"></div>
+    <button class="reset" id="resetBtn">Reset</button>
+  </main>
+
+<script>
+  const coin = document.getElementById('coin');
+  const btn = document.getElementById('tossBtn');
+  const resultEl = document.getElementById('result');
+  let heads = 0, tails = 0, rotation = 0, history = [];
+
+  function render() {
+    document.getElementById('h').textContent = heads;
+    document.getElementById('t').textContent = tails;
+    document.getElementById('n').textContent = heads + tails;
+    document.getElementById('history').innerHTML =
+      history.slice(-14).map(r => `<div class="chip ${r === 'T' ? 't' : ''}">${r}</div>`).join('');
+  }
+
+  function randomBit() {
+    // Uses the browser's secure random generator for a fair 50/50 result
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % 2;
+  }
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    resultEl.textContent = '';
+    const isHeads = randomBit() === 0;
+    // Spin 5 to 8 full turns, then land on the correct face
+    const spins = (5 + Math.floor(Math.random() * 4)) * 360;
+    const base = Math.floor(rotation / 360) * 360;
+    rotation = base + spins + (isHeads ? 0 : 180);
+    coin.style.transition = 'transform 2s cubic-bezier(.2,.7,.2,1)';
+    coin.style.transform = `rotateY(${rotation}deg)`;
+
+    setTimeout(() => {
+      if (isHeads) { heads++; history.push('H'); } else { tails++; history.push('T'); }
+      resultEl.textContent = isHeads ? 'Heads!' : 'Tails!';
+      render();
+      btn.disabled = false;
+    }, 2050);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    heads = tails = 0; history = []; resultEl.textContent = '';
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
